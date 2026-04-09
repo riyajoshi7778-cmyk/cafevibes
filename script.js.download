@@ -1,0 +1,258 @@
+document.addEventListener('DOMContentLoaded', function () {
+
+  // set year
+  const years = ['year', 'year2', 'year3', 'year4', 'year5'];
+  years.forEach(id => { const el = document.getElementById(id); if (el) el.textContent = new Date().getFullYear(); });
+
+  // mobile nav toggle
+  document.querySelectorAll('.nav-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nav = document.querySelector('.main-nav');
+      if (nav) nav.classList.toggle('open');
+    });
+  });
+
+  // Menu filter
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const menuGrid = document.getElementById('menuGrid');
+  if (filterBtns.length && menuGrid) {
+    // enhance buttons for accessibility (aria-pressed) and keyboard support
+    filterBtns.forEach(b => {
+      // initialize aria-pressed
+      b.setAttribute('aria-pressed', b.classList.contains('active') ? 'true' : 'false');
+      b.addEventListener('click', () => {
+        filterBtns.forEach(x => { x.classList.remove('active'); x.setAttribute('aria-pressed', 'false'); });
+        b.classList.add('active');
+        b.setAttribute('aria-pressed', 'true');
+        const cat = b.dataset.cat;
+        const cards = menuGrid.querySelectorAll('.menu-card');
+        cards.forEach(card => {
+          const c = card.dataset.cat;
+          card.style.display = (cat === 'all' || c === cat) ? '' : 'none';
+        });
+      });
+      b.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); }
+      });
+    });
+  }
+
+  // Generic bg carousel for each .bg-carousel
+  document.querySelectorAll('.bg-carousel').forEach(root => {
+    const slides = Array.from(root.querySelectorAll('.bg-slide'));
+    if (!slides.length) return;
+    let idx = 0;
+    slides.forEach((s, i) => s.classList.toggle('show', i === 0));
+    const interval = parseInt(root.dataset.interval) || 4000;
+    let timer = setInterval(next, interval);
+
+    const section = root.closest('section') || document;
+    const prevBtn = section.querySelector('.prev');
+    const nextBtn = section.querySelector('.next');
+
+    function next() {
+      slides[idx].classList.remove('show');
+      idx = (idx + 1) % slides.length;
+      slides[idx].classList.add('show');
+    }
+    function prev() {
+      slides[idx].classList.remove('show');
+      idx = (idx - 1 + slides.length) % slides.length;
+      slides[idx].classList.add('show');
+    }
+
+    if (nextBtn) nextBtn.addEventListener('click', () => { clearInterval(timer); next(); });
+    if (prevBtn) prevBtn.addEventListener('click', () => { clearInterval(timer); prev(); });
+
+    root.addEventListener('mouseenter', () => clearInterval(timer));
+    root.addEventListener('mouseleave', () => timer = setInterval(next, interval));
+  });
+
+  /* === Builder: layered animation === */
+  const previewBtn = document.getElementById('previewBtn');
+  if (previewBtn) {
+    previewBtn.addEventListener('click', animateBuild);
+  }
+  const saveBtn = document.getElementById('saveBtn');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => alert('Demo: Saved (frontend only).'));
+  }
+
+  // animateBuild shows layers in order with timing based on selections
+  function animateBuild() {
+    const coffeeType = document.getElementById("coffeeType").value;
+    const milkType = document.getElementById("milkType").value;
+    const flavor = document.getElementById("flavor").value;
+    const sizes = document.getElementsByName("size");
+    let size = 'Medium';
+    sizes.forEach(s => { if (s.checked) size = s.value; });
+    const toppings = Array.from(document.querySelectorAll('.toppings input:checked')).map(i => i.value);
+
+    const result = document.getElementById('coffeeResult');
+    result.textContent = 'Building your drink...';
+
+    // layer elements
+    const layerCup = document.getElementById('layerCup');
+    const layerMilk = document.getElementById('layerMilk');
+    const layerCoffee = document.getElementById('layerCoffee');
+    const layerFoam = document.getElementById('layerFoam');
+    const layerTop = document.getElementById('layerTop');
+
+    // reset classes
+    [layerMilk, layerCoffee, layerFoam, layerTop].forEach(l => {
+      if (l) l.classList.remove('show');
+    });
+
+    // Ensure cup base visible
+    if (layerCup) layerCup.classList.add('show');
+
+    // build sequence with delays
+    const timings = {
+      milk: 600,
+      coffee: 1200,
+      foam: 1800,
+      top: 2400
+    };
+
+    // If user chooses espresso (no milk), skip milk layer
+    let seq = [];
+    if (coffeeType === 'Espresso') {
+      seq = ['coffee', 'foam', 'top'];
+    } else {
+      seq = ['milk', 'coffee', 'foam', 'top'];
+    }
+
+    // show layers according to sequence
+    seq.forEach((step, i) => {
+      const delay = (i + 1) * 500 + (i * 200); // stagger
+      setTimeout(() => {
+        if (step === 'milk' && layerMilk) layerMilk.classList.add('show');
+        if (step === 'coffee' && layerCoffee) layerCoffee.classList.add('show');
+        if (step === 'foam' && layerFoam) layerFoam.classList.add('show');
+        if (step === 'top' && layerTop) {
+          // only show topping if user selected any topping or always (we show always but appearance can be subtle)
+          layerTop.classList.add('show');
+        }
+        // small visual pop on cup
+        const cup = layerCup;
+        if (cup) {
+          cup.style.transform = 'scale(0.995)';
+          setTimeout(() => cup.style.transform = 'scale(1)', 160);
+        }
+      }, delay);
+    });
+
+    // Final result text after animation
+    setTimeout(() => {
+      let toppingsText = toppings.length ? ' + ' + toppings.join(', ') : '';
+      result.innerHTML = `You built a <strong>${size}</strong> ${flavor !== 'None' ? flavor + ' ' : ''}<strong>${coffeeType}</strong> with <strong>${milkType}</strong>${toppingsText}.`;
+    }, 2800);
+  }
+
+});// MENU FILTER BUTTONS FUNCTIONALITY
+const filterButtons = document.querySelectorAll(".filter-btn");
+const menuCards = document.querySelectorAll(".menu-card");
+
+filterButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    // Remove active class from all
+    filterButtons.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+
+    const category = btn.getAttribute("data-cat");
+
+    menuCards.forEach((card) => {
+      if (category === "all" || card.dataset.cat === category) {
+        card.style.display = "block";
+        setTimeout(() => (card.style.opacity = 1), 100);
+      } else {
+        card.style.opacity = 0;
+        setTimeout(() => (card.style.display = "none"), 200);
+      }
+    });
+  });
+});
+
+// FOOTER YEAR
+document.getElementById("year2").textContent = new Date().getFullYear();
+// show current year in footer
+document.getElementById('year3').textContent = new Date().getFullYear();
+
+const layers = {
+  milk: document.getElementById('layerMilk'),
+  coffee: document.getElementById('layerCoffee'),
+  foam: document.getElementById('layerFoam'),
+  top: document.getElementById('layerTop')
+};
+
+// handle coffee build animation
+document.getElementById('previewBtn').addEventListener('click', () => {
+  // hide all layers before animation
+  Object.values(layers).forEach(layer => layer.classList.remove('show'));
+
+  // sequential fade-in animation
+  setTimeout(() => layers.milk.classList.add('show'), 500);
+  setTimeout(() => layers.coffee.classList.add('show'), 1000);
+  setTimeout(() => layers.foam.classList.add('show'), 1500);
+  setTimeout(() => layers.top.classList.add('show'), 2000);
+
+  // gather selections
+  const coffee = document.getElementById('coffeeType').value;
+  const milk = document.getElementById('milkType').value;
+  const flavor = document.getElementById('flavor').value;
+  const size = document.querySelector('input[name="size"]:checked').value;
+  const toppings = [...document.querySelectorAll('.toppings input:checked')].map(t => t.value);
+
+  // show result
+  document.getElementById('coffeeResult').innerHTML =
+    `<strong>${size}</strong> ${coffee} with ${milk} milk and ${flavor} flavor<br>
+    Toppings: ${toppings.length ? toppings.join(', ') : 'None'}`;
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const previewBtn = document.getElementById("previewBtn");
+  const resultText = document.getElementById("coffeeResult");
+  const layers = [
+    document.getElementById("layerCup"),
+    document.getElementById("layerMilk"),
+    document.getElementById("layerCoffee"),
+    document.getElementById("layerFoam"),
+    document.getElementById("layerTop")
+  ];
+
+  previewBtn.addEventListener("click", () => {
+    resultText.textContent = "Building your coffee...";
+    let delay = 0;
+    layers.forEach((layer, index) => {
+      setTimeout(() => {
+        layer.classList.add("show");
+      }, delay);
+      delay += 800;
+    });
+
+    setTimeout(() => {
+      resultText.textContent = "☕ Your coffee is ready!";
+    }, delay + 500);
+  });
+
+  document.getElementById("year3").textContent = new Date().getFullYear();
+});
+document.getElementById("previewBtn").addEventListener("click", function() {
+  const layers = document.querySelectorAll(".layer");
+  let delay = 0;
+
+  layers.forEach(layer => {
+    setTimeout(() => {
+      layer.classList.add("show");
+    }, delay);
+    delay += 600; // each layer appears one by one
+  });
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const navToggle = document.querySelector(".nav-toggle");
+  const mainNav = document.querySelector(".main-nav");
+
+  navToggle.addEventListener("click", () => {
+    mainNav.classList.toggle("active");
+  });
+});
+
